@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Klipr — Lista de Espera</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c5cfc'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23a78bfa'/%3E%3Cstop offset='100%25' stop-color='%2300e5ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M20 5L12 16h5L14 27l11-13h-6L21 5h-1z' fill='url(%23g)'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Onest:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #060608;
+        --bg2: #0d0d12;
+        --bg3: #13131a;
+        --accent: #7c5cfc;
+        --accent2: #a78bfa;
+        --neon: #00e5ff;
+        --green: #00e987;
+        --yellow: #ffd60a;
+        --text: #f0f0f8;
+        --muted: #7070a0;
+        --muted2: #50506a;
+        --border: rgba(255, 255, 255, 0.07);
+        --border2: rgba(255, 255, 255, 0.13);
+        --font: "Onest", sans-serif;
+        --mono: "DM Mono", monospace;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        min-height: 100vh;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ── Noise ── */
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 999;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+        opacity: 0.5;
+      }
+
+      /* ── Background orbs ── */
+      .orb {
+        position: fixed;
+        border-radius: 50%;
+        pointer-events: none;
+        filter: blur(80px);
+        opacity: 0.55;
+      }
+      .orb1 {
+        width: 700px;
+        height: 700px;
+        background: radial-gradient(
+          circle,
+          rgba(124, 92, 252, 0.35),
+          transparent 70%
+        );
+        top: -180px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .orb2 {
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(
+          circle,
+          rgba(0, 229, 255, 0.18),
+          transparent 70%
+        );
+        top: 10%;
+        right: -100px;
+      }
+      .orb3 {
+        width: 350px;
+        height: 350px;
+        background: radial-gradient(
+          circle,
+          rgba(124, 92, 252, 0.2),
+          transparent 70%
+        );
+        bottom: 10%;
+        left: -80px;
+      }
+
+      /* ── Grid ── */
+      .grid-bg {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          repeating-linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.03) 0,
+            rgba(255, 255, 255, 0.03) 1px,
+            transparent 1px,
+            transparent 108px
+          ),
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.03) 0,
+            rgba(255, 255, 255, 0.03) 1px,
+            transparent 1px,
+            transparent 108px
+          );
+      }
+
+      /* ── Layout ── */
+      .page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 24px 80px;
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ── Logo ── */
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 52px;
+        animation: fade-up 0.6s ease both;
+      }
+      .logo-mark {
+        width: 38px;
+        height: 38px;
+        background: var(--accent);
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 0 24px rgba(124, 92, 252, 0.5);
+      }
+      .logo-mark::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.18),
+          transparent 60%
+        );
+      }
+      .logo-text {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .logo-text span {
+        color: var(--accent2);
+      }
+
+      /* ── Badge EM BREVE ── */
+      .em-breve {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(124, 92, 252, 0.1);
+        border: 1px solid rgba(124, 92, 252, 0.3);
+        border-radius: 100px;
+        padding: 6px 16px 6px 10px;
+        margin-bottom: 28px;
+        animation: fade-up 0.6s 0.1s ease both;
+      }
+      .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--neon);
+        box-shadow: 0 0 10px var(--neon);
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.4;
+          transform: scale(0.8);
+        }
+      }
+      .em-breve-text {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--accent2);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-family: var(--mono);
+      }
+
+      /* ── Headline ── */
+      .headline {
+        font-size: clamp(44px, 7vw, 84px);
+        font-weight: 900;
+        letter-spacing: -0.05em;
+        line-height: 1;
+        text-align: center;
+        margin-bottom: 24px;
+        animation: fade-up 0.6s 0.2s ease both;
+      }
+      .headline .grad {
+        background: linear-gradient(
+          135deg,
+          var(--accent2) 0%,
+          var(--neon) 55%,
+          var(--accent2) 100%
+        );
+        background-size: 200%;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        animation: shimmer 4s linear infinite;
+      }
+      @keyframes shimmer {
+        0% {
+          background-position: 0%;
+        }
+        100% {
+          background-position: 200%;
+        }
+      }
+
+      .sub {
+        font-size: clamp(16px, 2vw, 20px);
+        color: var(--muted);
+        max-width: 520px;
+        text-align: center;
+        line-height: 1.7;
+        margin-bottom: 12px;
+        animation: fade-up 0.6s 0.3s ease both;
+      }
+      .sub strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* ── Benefício early ── */
+      .early-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(0, 233, 135, 0.08);
+        border: 1px solid rgba(0, 233, 135, 0.25);
+        border-radius: 100px;
+        padding: 6px 16px;
+        margin-bottom: 44px;
+        animation: fade-up 0.6s 0.35s ease both;
+      }
+      .early-pill span {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--green);
+      }
+
+      /* ── Form ── */
+      .form-wrap {
+        width: 100%;
+        max-width: 480px;
+        animation: fade-up 0.6s 0.4s ease both;
+      }
+      .form-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .email-input {
+        flex: 1;
+        padding: 14px 18px;
+        background: var(--bg2);
+        border: 1px solid var(--border2);
+        border-radius: 12px;
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 15px;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .email-input::placeholder {
+        color: var(--muted2);
+      }
+      .email-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(124, 92, 252, 0.15);
+      }
+      .btn-submit {
+        padding: 14px 24px;
+        background: var(--accent);
+        border: none;
+        border-radius: 12px;
+        color: #fff;
+        font-family: var(--font);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 0 32px rgba(124, 92, 252, 0.4);
+        transition: all 0.2s;
+      }
+      .btn-submit::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.15),
+          transparent 60%
+        );
+      }
+      .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 48px rgba(124, 92, 252, 0.6);
+      }
+      .btn-submit:active {
+        transform: translateY(0);
+      }
+      .btn-submit:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* ── Contador ── */
+      .counter-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        justify-content: center;
+        animation: fade-up 0.6s 0.45s ease both;
+      }
+      .counter-avatars {
+        display: flex;
+      }
+      .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid var(--bg);
+        margin-left: -8px;
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .avatar:first-child {
+        margin-left: 0;
+      }
+      .counter-text {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .counter-text strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .counter-num {
+        color: var(--accent2);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      /* ── Sucesso ── */
+      .success-state {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        text-align: center;
+        animation: fade-up 0.5s ease both;
+      }
+      .success-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: rgba(0, 233, 135, 0.12);
+        border: 1px solid rgba(0, 233, 135, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+      }
+      .success-title {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .success-sub {
+        font-size: 15px;
+        color: var(--muted);
+        line-height: 1.6;
+        max-width: 380px;
+      }
+      .success-position {
+        background: var(--bg2);
+        border: 1px solid var(--border2);
+        border-radius: 12px;
+        padding: 14px 28px;
+        font-family: var(--mono);
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .success-position strong {
+        color: var(--neon);
+        font-size: 18px;
+      }
+
+      /* ── Features strip ── */
+      .features {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 56px;
+        animation: fade-up 0.6s 0.55s ease both;
+      }
+      .feat {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 100px;
+        padding: 8px 16px;
+        font-size: 13px;
+        color: var(--muted);
+        transition:
+          border-color 0.2s,
+          color 0.2s;
+      }
+      .feat:hover {
+        border-color: var(--border2);
+        color: var(--text);
+      }
+      .feat-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+
+      /* ── Social proof strip ── */
+      .social-strip {
+        margin-top: 28px;
+        font-size: 12px;
+        color: var(--muted2);
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        flex-wrap: wrap;
+        animation: fade-up 0.6s 0.6s ease both;
+      }
+      .social-strip span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      /* ── Footer ── */
+      footer {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        padding: 20px 24px 32px;
+        font-size: 12px;
+        color: var(--muted2);
+      }
+      footer a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      footer a:hover {
+        color: var(--text);
+      }
+
+      @keyframes fade-up {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 560px) {
+        .form-row {
+          flex-direction: column;
+        }
+        .features {
+          gap: 8px;
+        }
+        .headline {
+          letter-spacing: -0.04em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="grid-bg"></div>
+
+    <div class="page">
+      <!-- Logo -->
+      <div class="logo">
+        <div class="logo-mark">
+          <svg width="19" height="19" viewBox="0 0 16 16" fill="none">
+            <path d="M10 2L5 8.5h4L7 14l7-7.5H10L12 2h-2z" fill="white" />
+          </svg>
+        </div>
+        <span class="logo-text">Kli<span>pr</span></span>
+      </div>
+
+      <!-- Badge -->
+      <div class="em-breve">
+        <div class="pulse-dot"></div>
+        <span class="em-breve-text">Lançamento em breve</span>
+      </div>
+
+      <!-- Headline -->
+      <h1 class="headline">
+        Seu vídeo longo.<br />
+        <span class="grad">10 shorts prontos.</span>
+      </h1>
+
+      <!-- Sub -->
+      <p class="sub">
+        A IA de clipping feita pra <strong>criador brasileiro</strong>.<br />
+        PT-BR nativo · Legendas animadas · Reels, TikTok e Shorts.
+      </p>
+
+      <!-- Early benefit -->
+      <div class="early-pill">
+        <span
+          >🎁 Primeiros da lista ganham <strong>30 dias grátis</strong></span
+        >
+      </div>
+
+      <!-- Form -->
+      <div class="form-wrap">
+        <div id="form-state">
+          <div class="form-row">
+            <input
+              id="email-input"
+              class="email-input"
+              type="email"
+              placeholder="seu@email.com"
+              autocomplete="email"
+            />
+            <button class="btn-submit" id="btn-submit" onclick="handleSubmit()">
+              Entrar na lista ⚡
+            </button>
+          </div>
+
+          <!-- Contador -->
+          <div class="counter-wrap">
+            <div class="counter-avatars">
+              <div
+                class="avatar"
+                style="background: rgba(124, 92, 252, 0.25); color: #a78bfa"
+              >
+                RC
+              </div>
+              <div
+                class="avatar"
+                style="background: rgba(0, 229, 255, 0.15); color: #00e5ff"
+              >
+                AM
+              </div>
+              <div
+                class="avatar"
+                style="background: rgba(0, 233, 135, 0.15); color: #00e987"
+              >
+                FS
+              </div>
+              <div
+                class="avatar"
+                style="background: rgba(255, 214, 10, 0.15); color: #ffd60a"
+              >
+                JP
+              </div>
+            </div>
+            <p class="counter-text">
+              <strong id="counter">247</strong> criadores já na lista
+            </p>
+          </div>
+        </div>
+
+        <!-- Estado de sucesso -->
+        <div class="success-state" id="success-state">
+          <div class="success-icon">⚡</div>
+          <p class="success-title">Você está na lista!</p>
+          <p class="success-sub">
+            Você será um dos primeiros a acessar o Klipr — com
+            <strong>30 dias grátis</strong>.<br />
+            Fique de olho no e-mail.
+          </p>
+          <div class="success-position">
+            Você é o número <strong id="position-num">248</strong> da lista
+          </div>
+        </div>
+      </div>
+
+      <!-- Features -->
+      <div class="features">
+        <div class="feat">
+          <div class="feat-dot" style="background: #a78bfa"></div>
+          PT-BR nativo
+        </div>
+        <div class="feat">
+          <div class="feat-dot" style="background: #00e5ff"></div>
+          Busca por palavra-chave
+        </div>
+        <div class="feat">
+          <div class="feat-dot" style="background: #00e987"></div>
+          Legenda animada
+        </div>
+        <div class="feat">
+          <div class="feat-dot" style="background: #ffd60a"></div>
+          9:16 · 1:1 · 16:9
+        </div>
+        <div class="feat">
+          <div class="feat-dot" style="background: #ff4466"></div>
+          Remove silêncios
+        </div>
+        <div class="feat">
+          <div class="feat-dot" style="background: #a78bfa"></div>
+          Batch processing
+        </div>
+      </div>
+
+      <!-- Social proof -->
+      <div class="social-strip">
+        <span>✓ Sem cartão de crédito</span>
+        <span>✓ 30 dias grátis pra lista</span>
+        <span>✓ Cancele quando quiser</span>
+      </div>
+    </div>
+
+    <footer>
+      <p>
+        © 2025 Klipr &nbsp;·&nbsp; <a href="#">Termos</a> &nbsp;·&nbsp;
+        <a href="#">Privacidade</a> &nbsp;·&nbsp;
+        <a href="/cdn-cgi/l/email-protection#4f20260f2423263f3d612620"
+          ><span class="__cf_email__" data-cfemail="523d3b12393e3b22207c3b3d"
+            >[email&#160;protected]</span
+          ></a
+        >
+      </p>
+    </footer>
+
+    <script
+      data-cfasync="false"
+      src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"
+    ></script>
+    <script>
+      // Contador animado ao carregar
+      function animateCounter(target, duration) {
+        const el = document.getElementById("counter");
+        const start = Math.floor(target * 0.7);
+        const range = target - start;
+        const step = Math.ceil(duration / range);
+        let current = start;
+        const timer = setInterval(() => {
+          current += Math.ceil(range / 60);
+          if (current >= target) {
+            current = target;
+            clearInterval(timer);
+          }
+          el.textContent = current.toLocaleString("pt-BR");
+        }, step);
+      }
+      animateCounter(247, 1800);
+
+      // Submit
+      // ─── CONFIGURAÇÃO ─────────────────────────────────────────────
+      // 1. Crie uma conta em resend.com (gratuito)
+      // 2. Vá em Audiences → Create Audience → copie o AUDIENCE_ID
+      // 3. Vá em API Keys → Create → copie a chave (permissão: Audiences → Full Access)
+      // 4. Substitua os valores abaixo:
+      const RESEND_API_KEY = RESEND_AUDIENCE;
+      const RESEND_AUDIENCE = RESEND_API_KEY;
+      // ──────────────────────────────────────────────────────────────
+
+      // Contador local — incrementa a cada cadastro na sessão
+      let localCount = 247;
+
+      async function handleSubmit() {
+        const input = document.getElementById("email-input");
+        const btn = document.getElementById("btn-submit");
+        const email = input.value.trim();
+
+        if (!email || !email.includes("@")) {
+          input.style.borderColor = "var(--red)";
+          input.focus();
+          setTimeout(() => (input.style.borderColor = ""), 1200);
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Entrando...";
+
+        try {
+          // Adiciona o contato na Audience do Resend
+          const res = await fetch(
+            `https://api.resend.com/audiences/${RESEND_AUDIENCE}/contacts`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${RESEND_API_KEY}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                email,
+                unsubscribed: false,
+              }),
+            },
+          );
+
+          // 409 = e-mail já existe na audience
+          if (res.status === 409) {
+            btn.disabled = false;
+            btn.textContent = "Entrar na lista ⚡";
+            input.style.borderColor = "var(--yellow)";
+            showToast("Você já está na lista! Fique de olho no e-mail. 👀");
+            return;
+          }
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.message || `Erro ${res.status}`);
+          }
+
+          // Envia e-mail de boas-vindas via Resend
+          await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${RESEND_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: "Klipr <oi@klipr.tech>",
+              to: [email],
+              subject: "⚡ Você está na lista do Klipr!",
+              html: `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"/></head>
+<body style="margin:0;padding:0;background:#060608;font-family:'Helvetica Neue',Arial,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#060608;padding:40px 20px">
+    <tr><td align="center">
+      <table width="100%" style="max-width:520px;background:#0d0d12;border-radius:16px;border:1px solid rgba(255,255,255,0.08);overflow:hidden">
+        <tr>
+          <td style="background:linear-gradient(135deg,#0d0020,#000d1a);padding:40px 40px 32px;text-align:center">
+            <div style="display:inline-block;width:52px;height:52px;background:#7c5cfc;border-radius:13px;line-height:52px;font-size:26px;margin-bottom:20px">⚡</div>
+            <h1 style="margin:0;font-size:28px;font-weight:900;color:#f0f0f8;letter-spacing:-0.03em">Você está na lista!</h1>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:32px 40px">
+            <p style="margin:0 0 20px;font-size:16px;color:#c0c0e0;line-height:1.7">
+              Olá! Você acabou de garantir seu lugar na lista de espera do <strong style="color:#a78bfa">Klipr</strong> — a IA de clipping feita pra criador brasileiro.
+            </p>
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px">
+              <tr>
+                <td style="background:rgba(0,233,135,0.08);border:1px solid rgba(0,233,135,0.2);border-radius:12px;padding:16px 20px">
+                  <p style="margin:0;font-size:15px;color:#00e987">
+                    🎁 <strong>30 dias grátis</strong> garantidos quando o Klipr abrir.
+                  </p>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0 0 8px;font-size:14px;color:#7070a0">O que o Klipr vai fazer por você:</p>
+            <ul style="margin:0 0 24px;padding:0 0 0 20px;color:#7070a0;font-size:14px;line-height:1.9">
+              <li>✂️ Corte automático dos melhores momentos</li>
+              <li>💬 Legendas animadas em PT-BR real</li>
+              <li>🔍 Busca por palavra-chave no seu vídeo</li>
+              <li>📐 Exporta em 9:16, 1:1 e 16:9 automaticamente</li>
+            </ul>
+            <p style="margin:0;font-size:14px;color:#50506a;line-height:1.6">
+              Fique de olho na caixa de entrada — você será um dos primeiros a saber quando abrirmos.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 40px 32px;border-top:1px solid rgba(255,255,255,0.06);text-align:center">
+            <p style="margin:0;font-size:12px;color:#50506a">
+              © 2025 Klipr · <a href="https://klipr.tech" style="color:#7070a0;text-decoration:none">klipr.tech</a>
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+            }),
+          });
+
+          // Atualiza UI
+          localCount++;
+          document.getElementById("position-num").textContent = localCount;
+          document.getElementById("form-state").style.display = "none";
+          document.getElementById("success-state").style.display = "flex";
+          confetti();
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "Entrar na lista ⚡";
+          showToast("Erro ao cadastrar. Tente novamente.");
+          console.error(err);
+        }
+      }
+
+      function showToast(msg) {
+        const t = document.createElement("div");
+        t.textContent = msg;
+        t.style.cssText = `
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:#13131a;border:1px solid rgba(255,255,255,0.12);
+    color:#f0f0f8;font-size:14px;padding:12px 24px;border-radius:100px;
+    z-index:9999;animation:fade-up .3s ease;white-space:nowrap;
+    box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  `;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+      }
+
+      // Enter key
+      document
+        .getElementById("email-input")
+        .addEventListener("keydown", (e) => {
+          if (e.key === "Enter") handleSubmit();
+        });
+
+      // Mini confete
+      function confetti() {
+        const colors = ["#7c5cfc", "#00e5ff", "#a78bfa", "#00e987", "#ffd60a"];
+        for (let i = 0; i < 60; i++) {
+          const el = document.createElement("div");
+          const size = Math.random() * 8 + 4;
+          el.style.cssText = [
+            "position:fixed",
+            "pointer-events:none",
+            "z-index:9999",
+            "width:" + size + "px",
+            "height:" + size + "px",
+            "background:" + colors[Math.floor(Math.random() * colors.length)],
+            "border-radius:" + (Math.random() > 0.5 ? "50%" : "2px"),
+            "left:" + Math.random() * 100 + "vw",
+            "top:-20px",
+            "opacity:" + (Math.random() * 0.8 + 0.2),
+          ].join(";");
+          document.body.appendChild(el);
+          const dur = Math.random() * 2000 + 1000;
+          const drift = (Math.random() - 0.5) * 200;
+          const rot = Math.random() * 720;
+          el.animate(
+            [
+              {
+                transform: "translateY(0px) translateX(0px) rotate(0deg)",
+                opacity: parseFloat(el.style.opacity),
+              },
+              {
+                transform:
+                  "translateY(110vh) translateX(" +
+                  drift +
+                  "px) rotate(" +
+                  rot +
+                  "deg)",
+                opacity: 0,
+              },
+            ],
+            {
+              duration: dur,
+              easing: "cubic-bezier(.25,.46,.45,.94)",
+              fill: "forwards",
+            },
+          ).onfinish = function () {
+            el.remove();
+          };
+        }
+      }
+    </script>
+  </body>
+</html>
